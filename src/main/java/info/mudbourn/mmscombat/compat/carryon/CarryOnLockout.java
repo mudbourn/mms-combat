@@ -16,7 +16,7 @@ import net.minecraft.world.item.ItemStack;
 import tschipp.carryon.common.carry.CarryOnDataManager;
 import tschipp.carryon.common.carry.PlacementHandler;
 
-// Keeps combat-flagged players from carrying anything, and others from carrying players who are not downed.
+// Keeps combat-flagged players from carrying anything but downed players, and others from carrying players who are not downed.
 public final class CarryOnLockout {
 
     private CarryOnLockout() {
@@ -33,6 +33,11 @@ public final class CarryOnLockout {
     private static final boolean TWEAKS = FabricLoader.getInstance().isModLoaded("mms_tweaks");
 
     private static final boolean REVIVE = FabricLoader.getInstance().isModLoaded("absolutrevive");
+
+    // Whether the entity is a downed player, false without AbsolutRevive.
+    public static boolean downed(Entity entity) {
+        return REVIVE && DownedCarry.isDowned(entity);
+    }
 
     // Whether a carrier may pick up this entity: any non-player, a downed player, or anyone for moderators.
     public static boolean mayCarry(ServerPlayer carrier, Entity target) {
@@ -69,10 +74,10 @@ public final class CarryOnLockout {
         return true;
     }
 
-    // Sets down whatever a flagged player was already carrying, and keeps a downed player's carrier offhand empty.
+    // Sets down whatever a flagged player was already carrying, unless it is a downed player, and keeps a downed player's carrier offhand empty.
     private static void tick(MinecraftServer server) {
         for (ServerPlayer player : server.getPlayerList().getPlayers()) {
-            if (locked(player) && CarryOnDataManager.getCarryData(player).isCarrying()) {
+            if (locked(player) && CarryOnDataManager.getCarryData(player).isCarrying() && !(REVIVE && DownedCarry.isCarryingDowned(player))) {
                 PlacementHandler.placeCarried(player);
             }
             if (REVIVE && DownedCarry.isCarryingDowned(player) && !stowOffhand(player)) {

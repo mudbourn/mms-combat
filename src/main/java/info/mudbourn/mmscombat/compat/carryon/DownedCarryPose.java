@@ -8,6 +8,8 @@ import net.minecraft.client.renderer.entity.state.LivingEntityRenderState;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.phys.Vec3;
+import org.joml.Quaternionf;
+import org.joml.Vector3f;
 
 // Render placement and model angles, in radians, for a downed player slung over a carrier's left shoulder.
 public final class DownedCarryPose {
@@ -18,16 +20,21 @@ public final class DownedCarryPose {
     private static final double SHOULDER_LEFT = 0.3;
     private static final double SHOULDER_UP = 1.45;
     private static final double SHOULDER_FORWARD = 0.0;
-    private static final float HIP_HEIGHT = 0.75F;
-    private static final float FOLD = 2.7F;
-    private static final float LEG_DANGLE = 0.25F;
+    private static final float HIP_HEIGHT = 1.0F;
+    private static final float FOLD = 1.8F;
+    private static final float LEG_DANGLE = 0.35F;
     private static final float LEG_SPLAY = 0.05F;
     private static final float ARM_DANGLE = -0.1F;
     private static final float ARM_SPLAY = 0.08F;
     private static final float HEAD_DROOP = 0.3F;
-    private static final float HOLD_PITCH = -1.2F;
-    private static final float HOLD_YAW = 0.35F;
-    private static final float HOLD_ROLL = 0.0F;
+    private static final float HOLD_PITCH = -2.32F;
+    private static final float HOLD_YAW = -0.75F;
+    private static final float HOLD_TWIST = 1.5708F;
+    private static final float HOLD_DROP = 6.0F;
+    private static final Vector3f HOLD = new Quaternionf()
+        .rotationZYX(0.0F, HOLD_YAW, HOLD_PITCH)
+        .rotateY(HOLD_TWIST)
+        .getEulerAnglesZYX(new Vector3f());
 
     private DownedCarryPose() {
     }
@@ -46,10 +53,10 @@ public final class DownedCarryPose {
         state.shadowRadius = 0.0F;
     }
 
-    // Turns the body to the given yaw and folds it forward over the hip, which sits at the render origin.
+    // Turns the body to the given yaw and folds it belly down over the hip, which sits at the render origin.
     public static void fold(PoseStack poseStack, float bodyRot) {
         poseStack.rotate(Axis.YP.rotationDegrees(180.0F - bodyRot));
-        poseStack.rotate(Axis.XP.rotation(FOLD));
+        poseStack.rotate(Axis.XP.rotation(-FOLD));
         poseStack.translate(0.0F, -HIP_HEIGHT, 0.0F);
     }
 
@@ -58,24 +65,25 @@ public final class DownedCarryPose {
         model.head.xRot = HEAD_DROOP;
         model.head.yRot = 0.0F;
         model.head.zRot = 0.0F;
-        model.rightArm.xRot = FOLD + ARM_DANGLE;
+        model.rightArm.xRot = -FOLD + ARM_DANGLE;
         model.rightArm.yRot = 0.0F;
         model.rightArm.zRot = ARM_SPLAY;
-        model.leftArm.xRot = FOLD + ARM_DANGLE;
+        model.leftArm.xRot = -FOLD + ARM_DANGLE;
         model.leftArm.yRot = 0.0F;
         model.leftArm.zRot = -ARM_SPLAY;
-        model.rightLeg.xRot = FOLD + LEG_DANGLE;
+        model.rightLeg.xRot = -FOLD + LEG_DANGLE;
         model.rightLeg.yRot = 0.0F;
         model.rightLeg.zRot = LEG_SPLAY;
-        model.leftLeg.xRot = FOLD + LEG_DANGLE;
+        model.leftLeg.xRot = -FOLD + LEG_DANGLE;
         model.leftLeg.yRot = 0.0F;
         model.leftLeg.zRot = -LEG_SPLAY;
     }
 
-    // Carrier's left arm bent up across the chest to hold the carried player at the waist.
+    // Carrier's left arm reaching forward and out, palm up, under the carried player's torso.
     public static void holdWaist(HumanoidModel<?> model) {
-        model.leftArm.xRot = HOLD_PITCH;
-        model.leftArm.yRot = HOLD_YAW;
-        model.leftArm.zRot = HOLD_ROLL;
+        model.leftArm.xRot = HOLD.x;
+        model.leftArm.yRot = HOLD.y;
+        model.leftArm.zRot = HOLD.z;
+        model.leftArm.y += HOLD_DROP;
     }
 }

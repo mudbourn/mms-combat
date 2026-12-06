@@ -97,12 +97,7 @@ public final class CombatManager {
 
     // Whether a player-on-player hit may land: both sides must have PvP on, and a landed hit flags both.
     private boolean allowPvp(ServerPlayer victim, ServerPlayer attacker) {
-        if (!isPvpEnabled(attacker)) {
-            attacker.sendSystemMessage(Component.literal("Your PvP is off. Use /combatlog on to fight."), true);
-            return false;
-        }
-        if (!isPvpEnabled(victim)) {
-            attacker.sendSystemMessage(Component.literal("That player has PvP off."), true);
+        if (!canPvp(victim, attacker)) {
             return false;
         }
         flag(victim);
@@ -111,6 +106,19 @@ public final class CombatManager {
     }
 
     // Whether a player has opted into PvP with the toggle, is standing in a combat zone, or is forced on by another mod.
+    // Whether both players have PvP on, telling the attacker why not when either is off.
+    public boolean canPvp(ServerPlayer victim, ServerPlayer attacker) {
+        if (!isPvpEnabled(attacker)) {
+            attacker.sendSystemMessage(Component.literal("Your PvP is off. Use /combatlog on to fight."), true);
+            return false;
+        }
+        if (!isPvpEnabled(victim)) {
+            attacker.sendSystemMessage(Component.literal("That player has PvP off."), true);
+            return false;
+        }
+        return true;
+    }
+
     public boolean isPvpEnabled(ServerPlayer player) {
         return persistentCombat.contains(player.getUUID())
             || inFlaggingZone(player)

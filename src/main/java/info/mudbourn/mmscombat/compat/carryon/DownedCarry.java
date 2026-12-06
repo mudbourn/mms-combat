@@ -2,14 +2,17 @@ package info.mudbourn.mmscombat.compat.carryon;
 
 import goetic.mods.absolutrevive.common.damagesystem.PlayerDamageModel;
 import goetic.mods.absolutrevive.common.util.CommonUtils;
-import java.util.HashSet;
-import java.util.Set;
+import info.mudbourn.mmscombat.net.ThrowCarriedPayload;
+import java.util.HashMap;
+import java.util.Map;
 import java.util.UUID;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.fabricmc.fabric.api.event.player.AttackEntityCallback;
 import net.fabricmc.fabric.api.event.player.UseBlockCallback;
 import net.fabricmc.fabric.api.event.player.UseEntityCallback;
 import net.fabricmc.fabric.api.event.player.UseItemCallback;
+import net.fabricmc.fabric.api.networking.v1.PayloadTypeRegistry;
+import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.network.protocol.game.ClientboundSetEntityMotionPacket;
 import net.minecraft.server.MinecraftServer;
@@ -27,14 +30,17 @@ import tschipp.carryon.common.carry.PlacementHandler;
 public final class DownedCarry {
 
     private static final boolean BETTER_COMBAT = FabricLoader.getInstance().isModLoaded("bettercombat");
-    private static final double THROW_FORWARD = 0.7;
+    private static final double THROW_FORWARD = 0.9;
     private static final double THROW_UP = 0.25;
     private static final double THROW_AIM_UP = 0.55;
     private static final double THROW_JUMP_UP = 0.2;
     private static final double THROW_MAX_UP = 1.0;
     private static final double SHOULDER_UP = 1.45;
+    public static final int FULL_CHARGE_TICKS = 20;
+    private static final double MIN_STRENGTH = 0.35;
 
-    private static final Set<UUID> ARMED = new HashSet<>();
+    private static final Map<UUID, Integer> CHARGE = new HashMap<>();
+    private static final Map<UUID, UUID> CARRYING = new HashMap<>();
 
     private DownedCarry() {
     }
@@ -44,7 +50,11 @@ public final class DownedCarry {
         UseBlockCallback.EVENT.register((player, level, hand, hit) -> handResult(player, hand));
         UseEntityCallback.EVENT.register((player, level, hand, entity, hit) -> handResult(player, hand));
         AttackEntityCallback.EVENT.register((player, level, hand, entity, hit) -> handResult(player, hand));
-        ServerTickEvents.END_SERVER_TICK.register(DownedCarry::tickThrows);
+        ServerTickEvents.END_SERVER_TICK.register(DownedCarry::tickCharge);
+        ServerTickEvents.END_SERVER_TICK.register(DownedCarry::dropRevived);
+        PayloadTypeRegistry.serverboundPlay().register(ThrowCarriedPayload.TYPE, ThrowCarriedPayload.CODEC);
+        ServerPlayNetworking.registerGlobalReceiver(ThrowCarriedPayload.TYPE, (payload, context) ->
+            releaseThrow(context.player()));
     }
 
     public static boolean isDowned(Entity entity) {
@@ -93,21 +103,50 @@ public final class DownedCarry {
         return InteractionResult.PASS;
     }
 
-    // Throws the carried player on a fresh crouch, armed once the carrier has stood up after the pickup.
-    private static void tickThrows(MinecraftServer server) {
+    // Counts the ticks each carrier has crouched while carrying a downed player, cleared when they stand.
+    private static void tickCharge(MinecraftServer server) {
         for (ServerPlayer carrier : server.getPlayerList().getPlayers()) {
-            Player victim = carriedDowned(carrier);
-            if (victim == null) {
-                ARMED.remove(carrier.getUUID());
-            } else if (!carrier.isShiftKeyDown()) {
-                ARMED.add(carrier.getUUID());
-            } else if (ARMED.remove(carrier.getUUID())) {
-                throwVictim(carrier, victim);
+            if (carrier.isShiftKeyDown() && isCarryingDowned(carrier)) {
+                CHARGE.merge(carrier.getUUID(), 1, Integer::sum);
+            } else {
+                CHARGE.remove(carrier.getUUID());
             }
         }
     }
 
-    private static void throwVictim(ServerPlayer carrier, Player victim) {
+    // Makes a carrier drop a player who got back up while being carried.
+    private static void dropRevived(MinecraftServer server) {
+        for (ServerPlayer carrier : server.getPlayerList().getPlayers()) {
+            UUID was = CARRYING.remove(carrier.getUUID());
+            Player victim = carriedDowned(carrier);
+            if (victim != null) {
+                CARRYING.put(carrier.getUUID(), victim.getUUID());
+                continue;
+            }
+            if (was == null) {
+                continue;
+            }
+            for (Entity passenger : carrier.getPassengers()) {
+                if (passenger.getUUID().equals(was)) {
+                    PlacementHandler.placeCarried(carrier);
+                    passenger.stopRiding();
+                }
+            }
+        }
+    }
+
+    // Throws the carried player with strength scaled by the crouch charge, on an empty-hand right click.
+    private static void releaseThrow(ServerPlayer carrier) {
+        Player victim = carriedDowned(carrier);
+        Integer charge = CHARGE.remove(carrier.getUUID());
+        if (victim == null || charge == null || !carrier.getMainHandItem().isEmpty()) {
+            return;
+        }
+        double charged = Math.min(1.0, charge / (double) FULL_CHARGE_TICKS);
+        throwVictim(carrier, victim, MIN_STRENGTH + (1.0 - MIN_STRENGTH) * charged);
+    }
+
+    private static void throwVictim(ServerPlayer carrier, Player victim, double strength) {
         Vec3 look = carrier.getLookAngle();
         Vec3 flat = new Vec3(look.x, 0.0, look.z).normalize();
         double up = THROW_UP + Math.max(0.0, look.y) * THROW_AIM_UP;
@@ -115,9 +154,9 @@ public final class DownedCarry {
             up += THROW_JUMP_UP;
         }
         Vec3 velocity = new Vec3(
-            flat.x * THROW_FORWARD,
-            Mth.clamp(up, 0.0, THROW_MAX_UP),
-            flat.z * THROW_FORWARD
+            flat.x * THROW_FORWARD * strength,
+            Mth.clamp(up * strength, 0.0, THROW_MAX_UP),
+            flat.z * THROW_FORWARD * strength
         ).add(carrier.getDeltaMovement().multiply(1.0, 0.0, 1.0));
         Vec3 from = carrier.position().add(0.0, SHOULDER_UP, 0.0);
         PlacementHandler.placeCarried(carrier);

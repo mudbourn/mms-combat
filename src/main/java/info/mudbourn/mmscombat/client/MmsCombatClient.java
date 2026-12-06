@@ -4,6 +4,7 @@ import info.mudbourn.mmscombat.client.hud.CombatHudRenderer;
 import info.mudbourn.mmscombat.client.hud.CombatHudState;
 import info.mudbourn.mmscombat.client.render.KillstreakCrateRenderer;
 import info.mudbourn.mmscombat.client.screen.LoadoutScreen;
+import info.mudbourn.mmscombat.compat.carryon.DownedCarryThrowHud;
 import info.mudbourn.mmscombat.net.CombatStatePayload;
 import info.mudbourn.mmscombat.net.LoadoutPromptPayload;
 import info.mudbourn.mmscombat.registry.MmsCombatRegistries;
@@ -12,6 +13,7 @@ import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.fabricmc.fabric.api.client.rendering.v1.EntityRendererRegistry;
 import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry;
 import net.fabricmc.fabric.api.client.rendering.v1.hud.VanillaHudElements;
+import net.fabricmc.loader.api.FabricLoader;
 
 // Receives combat state from the server, draws the in-combat indicator over the hotbar, and opens the fair-use loadout picker.
 public class MmsCombatClient implements ClientModInitializer {
@@ -33,6 +35,9 @@ public class MmsCombatClient implements ClientModInitializer {
             VanillaHudElements.HOTBAR,
             CombatHudRenderer.ID,
             new CombatHudRenderer());
+        if (FabricLoader.getInstance().isModLoaded("carryon") && FabricLoader.getInstance().isModLoaded("absolutrevive")) {
+            DownedCarryThrowHud.register();
+        }
 
         EntityRendererRegistry.register(MmsCombatRegistries.KILLSTREAK_CRATE, KillstreakCrateRenderer::new);
     }

@@ -5,14 +5,19 @@
   "plugin": "info.mudbourn.mmscombat.compat.carryon.mixin.CarryOnMixinGate",
   "mixins": [
     "CarryOnPickupMixin",
+    "DownedCarryFallMixin",
     "DownedCarryAttackMixin",
-    "DownedCarryReviveMixin"
+    "DownedCarryBleedMixin",
+    "DownedCarryReviveMixin",
+    "DownedCarryStandMixin"
   ],
   "client": [
     "DownedCarryBetterCombatMixin",
     "DownedCarryModelMixin",
+    "DownedCarryPromptMixin",
     "DownedCarryRotationMixin",
-    "DownedCarryStateMixin"
+    "DownedCarryStateMixin",
+    "DownedCarryThrowMixin"
   ],
   "injectors": {
     "defaultRequire": 1
