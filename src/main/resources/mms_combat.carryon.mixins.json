@@ -1,0 +1,16 @@
+{
+  "required": false,
+  "package": "info.mudbourn.mmscombat.compat.carryon.mixin",
+  "compatibilityLevel": "JAVA_25",
+  "plugin": "info.mudbourn.mmscombat.compat.carryon.mixin.CarryOnMixinGate",
+  "mixins": [
+    "CarryOnPickupMixin"
+  ],
+  "client": [
+    "DownedCarryModelMixin",
+    "DownedCarryStateMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}

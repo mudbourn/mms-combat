@@ -1,6 +1,8 @@
 package info.mudbourn.mmscombat;
 
 import info.mudbourn.mmscombat.roll.RollTuning;
+import info.mudbourn.mmscombat.compat.carryon.CarryOnLockout;
+import info.mudbourn.mmscombat.compat.carryon.DownedCarry;
 import info.mudbourn.mmscombat.combatlog.CombatManager;
 import info.mudbourn.mmscombat.combatlog.LoadoutChoices;
 import info.mudbourn.mmscombat.config.CombatConfig;
@@ -34,6 +36,12 @@ public class MmsCombat implements ModInitializer {
         TrainingDummy.register();
         if (FabricLoader.getInstance().isModLoaded("combat_roll")) {
             RollTuning.register();
+        }
+        if (FabricLoader.getInstance().isModLoaded("carryon")) {
+            CarryOnLockout.register();
+            if (FabricLoader.getInstance().isModLoaded("absolutrevive")) {
+                DownedCarry.register();
+            }
         }
         PayloadTypeRegistry.clientboundPlay().register(CombatStatePayload.TYPE, CombatStatePayload.CODEC);
         PayloadTypeRegistry.clientboundPlay().register(LoadoutPromptPayload.TYPE, LoadoutPromptPayload.CODEC);
