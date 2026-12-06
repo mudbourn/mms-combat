@@ -7,12 +7,14 @@ import org.objectweb.asm.tree.ClassNode;
 import org.spongepowered.asm.mixin.extensibility.IMixinConfigPlugin;
 import org.spongepowered.asm.mixin.extensibility.IMixinInfo;
 
-// Applies the roll mixins only when Combat Roll is loaded.
+// Applies the Carry On mixins only when Carry On is loaded, and their revive and Better Combat parts only with those mods.
 public final class CarryOnMixinGate implements IMixinConfigPlugin {
 
     private final boolean present = FabricLoader.getInstance().isModLoaded("carryon");
 
     private final boolean revive = FabricLoader.getInstance().isModLoaded("absolutrevive");
+
+    private final boolean betterCombat = FabricLoader.getInstance().isModLoaded("bettercombat");
 
     @Override
     public void onLoad(String mixinPackage) {
@@ -25,7 +27,9 @@ public final class CarryOnMixinGate implements IMixinConfigPlugin {
 
     @Override
     public boolean shouldApplyMixin(String targetClassName, String mixinClassName) {
-        return present && (revive || !mixinClassName.contains("DownedCarry"));
+        return present
+            && (revive || !mixinClassName.contains("DownedCarry"))
+            && (betterCombat || !mixinClassName.contains("BetterCombat"));
     }
 
     @Override

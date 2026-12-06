@@ -4,10 +4,14 @@
   "compatibilityLevel": "JAVA_25",
   "plugin": "info.mudbourn.mmscombat.compat.carryon.mixin.CarryOnMixinGate",
   "mixins": [
-    "CarryOnPickupMixin"
+    "CarryOnPickupMixin",
+    "DownedCarryAttackMixin",
+    "DownedCarryReviveMixin"
   ],
   "client": [
+    "DownedCarryBetterCombatMixin",
     "DownedCarryModelMixin",
+    "DownedCarryRotationMixin",
     "DownedCarryStateMixin"
   ],
   "injectors": {

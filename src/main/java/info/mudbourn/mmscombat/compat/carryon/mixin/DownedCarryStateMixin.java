@@ -10,7 +10,7 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
-// Marks render states of a carried downed player and of the player carrying them.
+// Marks render states of a carried downed player and their carrier, and moves the carried player onto the carrier's shoulder.
 @Mixin(LivingEntityRenderer.class)
 public abstract class DownedCarryStateMixin {
 
@@ -21,7 +21,11 @@ public abstract class DownedCarryStateMixin {
         float partialTick,
         CallbackInfo ci
     ) {
-        state.setData(DownedCarryPose.CARRIED, DownedCarry.isCarriedDowned(entity));
+        boolean carried = DownedCarry.isCarriedDowned(entity);
+        state.setData(DownedCarryPose.CARRIED, carried);
+        if (carried && entity.getVehicle() instanceof LivingEntity carrier) {
+            DownedCarryPose.place(state, carrier, partialTick);
+        }
         state.setData(DownedCarryPose.CARRYING, DownedCarry.isCarryingDowned(entity));
     }
 }
