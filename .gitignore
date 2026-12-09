@@ -1,6 +1,6 @@
 .gradle/
 build/
-run/
+/run
 
 # Third-party compile-only mod jars (modCompileOnly). These are other
 # projects' redistributables under their own licenses; they are never shipped
