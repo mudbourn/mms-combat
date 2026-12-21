@@ -1,5 +1,6 @@
 package info.mudbourn.mmscombat.dummy;
 
+import info.mudbourn.mmscombat.CombatAdvancements;
 import info.mudbourn.mmscombat.MmsCombat;
 import info.mudbourn.mmscombat.dummy.mixin.TextDisplayAccessor;
 import info.mudbourn.mmsweapons.headshot.HeadshotBoxes;
@@ -39,7 +40,6 @@ import net.minecraft.world.item.component.TypedEntityData;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 
-// A silent invisible armor stand wearing the dummy model that absorbs every hit, floats each hit and keeps a last/total readout; sneak-attacking it picks it back up.
 public final class TrainingDummy {
 
     public static final String TAG = "mms_combat_training_dummy";
@@ -48,22 +48,17 @@ public final class TrainingDummy {
     private static final String TALLY_TAG = "mms_combat_dummy_tally";
     private static final int ALL_SLOTS_DISABLED = 4144959;
     private static final int NUMBER_TICKS = 20;
-    // Five seconds without a hit zeroes the running total.
     private static final int TALLY_RESET_TICKS = 100;
-    // How long the zeroed total stays up before it disappears.
     private static final int TALLY_CLEARED_TICKS = 40;
-    // The total at which the readout is fully red.
     private static final float TALLY_FULL_RED = 100.0F;
+    private static final float COMBO_GOAL = 100.0F;
     private static final double TALLY_HEIGHT = 2.4;
     private static final double NUMBER_SPACING = 0.5;
     private static final double TALLY_SPACING = 0.65;
     private static final int NUMBER_PLACEMENT_TRIES = 16;
-    // Heights above the dummy's feet that damage numbers spawn between: the lower torso up to mid-head.
     private static final double NUMBER_LOWEST = 0.9;
     private static final double NUMBER_HIGHEST = 1.7;
-    // How far in front of the dummy's center the numbers' plane sits, past its half-block-wide hitbox.
     private static final double NUMBER_FORWARD = 0.7;
-    // How wide the numbers' plane is.
     private static final double NUMBER_WIDTH = 1.0;
 
     private static final AABB HEAD = new AABB(-0.25, 1.5, -0.25, 0.25, 2.0, 0.25);
@@ -72,7 +67,6 @@ public final class TrainingDummy {
 
     public static final Item ITEM = registerItem();
 
-    // Damage reactions other mods run on a dummy hit, since the dummy cancels the hurt that would normally trigger them.
     @FunctionalInterface
     public interface DamageHook {
         void onDamage(ArmorStand dummy, DamageSource source, float dealt);
@@ -115,12 +109,10 @@ public final class TrainingDummy {
         HeadshotBoxes.register(EntityTypes.ARMOR_STAND, entity -> entity instanceof ArmorStand stand && isDummy(stand) ? HEAD : null);
     }
 
-    // Whether an armor stand is a placed dummy, read from state the client also sees.
     public static boolean isDummy(ArmorStand stand) {
         return stand.isInvisible() && stand.getItemBySlot(EquipmentSlot.HEAD).is(ITEM);
     }
 
-    // Absorbs one hit: a sneaking player's own swing picks the dummy up, anything else floats the damage dealt after the dummy's armor.
     public static void hit(ServerLevel level, ArmorStand dummy, DamageSource source, float amount) {
         if (source.getEntity() instanceof ServerPlayer player
             && source.getDirectEntity() == player
@@ -132,11 +124,18 @@ public final class TrainingDummy {
         weaponHit(dummy, source, dealt);
         if (dealt > 0) {
             showNumber(level, dummy, source, dealt);
-            tally(level, dummy, dealt);
+            tally(
+                level,
+                dummy,
+                dealt
+            );
+
+            if (tallies.get(dummy).total >= COMBO_GOAL && source.getEntity() instanceof ServerPlayer attacker) {
+                CombatAdvancements.DUMMY_100.grant(attacker);
+            }
         }
     }
 
-    // The damage left after the dummy's armor and enchantments. Apoli's armor mixin expects state only the normal hurt flow sets, so calling these directly can throw; fall back to the raw amount rather than abort the attacker's shot.
     private static float afterAbsorb(ArmorStand dummy, DamageSource source, float amount) {
         try {
             return dummy.getDamageAfterMagicAbsorb(source, dummy.getDamageAfterArmorAbsorb(source, amount));
@@ -145,7 +144,6 @@ public final class TrainingDummy {
         }
     }
 
-    // Runs the held weapon's on-hit logic and the registered damage hooks, which the cancelled hurt would otherwise skip.
     private static void weaponHit(ArmorStand dummy, DamageSource source, float dealt) {
         if (source.getEntity() instanceof ServerPlayer player && source.getDirectEntity() == player) {
             ItemStack held = player.getMainHandItem();
@@ -169,7 +167,6 @@ public final class TrainingDummy {
         }
     }
 
-    // Floats the number and its damage type between the lower torso and mid-head on a plane in front of the dummy facing the attacker, at the first spot clear of other numbers and the total.
     private static void showNumber(ServerLevel level, ArmorStand dummy, DamageSource source, float dealt) {
         Vec3 base = dummy.position();
         Vec3 attacker = source.getSourcePosition();
@@ -206,7 +203,6 @@ public final class TrainingDummy {
         level.addFreshEntity(display);
     }
 
-    // The damage type in plain words, read from its registry id, followed by who caused it and what carried it when those are known.
     private static Component describe(DamageSource source) {
         String type = source.typeHolder().unwrapKey()
             .map(key -> key.identifier().getPath())
@@ -226,7 +222,6 @@ public final class TrainingDummy {
         return label;
     }
 
-    // A registry path such as beastfolk_slash as capitalized words.
     private static String readable(String path) {
         StringBuilder words = new StringBuilder();
         for (String word : path.split("[_/]")) {
@@ -241,7 +236,6 @@ public final class TrainingDummy {
         return words.toString();
     }
 
-    // Distance from a spot to the nearest live damage number, or to the total less its wider margin.
     private static double clearance(ServerLevel level, Vec3 pos) {
         double nearest = Double.MAX_VALUE;
         for (Display.TextDisplay other : numbers.keySet()) {
@@ -257,8 +251,11 @@ public final class TrainingDummy {
         return nearest;
     }
 
-    // Adds a hit to the total above the dummy, shading it from yellow toward red as it grows.
-    private static void tally(ServerLevel level, ArmorStand dummy, float dealt) {
+    private static void tally(
+        ServerLevel level,
+        ArmorStand dummy,
+        float dealt
+    ) {
         Tally tally = tallies.get(dummy);
         if (tally == null || tally.display.isRemoved()) {
             Display.TextDisplay display = new Display.TextDisplay(EntityTypes.TEXT_DISPLAY, level);
@@ -278,12 +275,10 @@ public final class TrainingDummy {
         tally.display.setText(Component.literal(formatTotal(tally.total)).withStyle(style -> style.withBold(true).withColor(0xFF0000 | green << 8)));
     }
 
-    // Drops the translucent backing quad, which otherwise hides the dummy model drawn behind it.
     private static void clearBackground(Display.TextDisplay display) {
         ((TextDisplayAccessor) display).mmsCombat$setBackgroundColor(0);
     }
 
-    // A whole total without decimals, anything else to one place.
     private static String formatTotal(float total) {
         return total == Math.round(total) ? Integer.toString(Math.round(total)) : String.format("%.1f", total);
     }
@@ -329,7 +324,6 @@ public final class TrainingDummy {
         }
     }
 
-    // Turns a dummy placed by the old Training Dummy datapack into this one, whose hidden slime hitbox is discarded separately.
     private static void convertLegacy(ArmorStand stand) {
         if (stand.isRemoved()) {
             return;

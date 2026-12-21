@@ -1,5 +1,6 @@
 package info.mudbourn.mmscombat.compat.carryon;
 
+import info.mudbourn.mmscombat.CombatAdvancements;
 import goetic.mods.absolutrevive.common.damagesystem.PlayerDamageModel;
 import goetic.mods.absolutrevive.common.util.CommonUtils;
 import info.mudbourn.mmscombat.net.ThrowCarriedPayload;
@@ -26,7 +27,6 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.phys.Vec3;
 import tschipp.carryon.common.carry.PlacementHandler;
 
-// A player carrying a downed player with Carry On: the carried player is a passenger of the carrier.
 public final class DownedCarry {
 
     private static final boolean BETTER_COMBAT = FabricLoader.getInstance().isModLoaded("bettercombat");
@@ -41,6 +41,8 @@ public final class DownedCarry {
 
     private static final Map<UUID, Integer> CHARGE = new HashMap<>();
     private static final Map<UUID, UUID> CARRYING = new HashMap<>();
+    private static final Map<UUID, Vec3> PICKED_UP_AT = new HashMap<>();
+    private static final double SAFE_DISTANCE = 50.0;
 
     private DownedCarry() {
     }
@@ -75,7 +77,6 @@ public final class DownedCarry {
         return BETTER_COMBAT && !stack.isEmpty() && BetterCombatHands.isTwoHanded(stack);
     }
 
-    // Whether a player carrying a downed player may attack with the item in their main hand.
     public static boolean mayAttack(Player player) {
         return !isTwoHanded(player.getMainHandItem());
     }
@@ -92,7 +93,6 @@ public final class DownedCarry {
         return null;
     }
 
-    // Refuses the offhand, and a two-handed main hand, while carrying a downed player.
     private static InteractionResult handResult(Player player, InteractionHand hand) {
         if (!isCarryingDowned(player)) {
             return InteractionResult.PASS;
@@ -103,7 +103,6 @@ public final class DownedCarry {
         return InteractionResult.PASS;
     }
 
-    // Counts the ticks each carrier has crouched while carrying a downed player, cleared when they stand.
     private static void tickCharge(MinecraftServer server) {
         for (ServerPlayer carrier : server.getPlayerList().getPlayers()) {
             if (carrier.isShiftKeyDown() && isCarryingDowned(carrier)) {
@@ -114,15 +113,22 @@ public final class DownedCarry {
         }
     }
 
-    // Makes a carrier drop a player who got back up while being carried.
     private static void dropRevived(MinecraftServer server) {
         for (ServerPlayer carrier : server.getPlayerList().getPlayers()) {
             UUID was = CARRYING.remove(carrier.getUUID());
             Player victim = carriedDowned(carrier);
             if (victim != null) {
-                CARRYING.put(carrier.getUUID(), victim.getUUID());
+                CARRYING.put(
+                    carrier.getUUID(),
+                    victim.getUUID()
+                );
+
+                creditCarry(carrier);
                 continue;
             }
+
+            PICKED_UP_AT.remove(carrier.getUUID());
+
             if (was == null) {
                 continue;
             }
@@ -135,7 +141,15 @@ public final class DownedCarry {
         }
     }
 
-    // Throws the carried player with strength scaled by the crouch charge, on an empty-hand right click.
+    private static void creditCarry(ServerPlayer carrier) {
+        Vec3 from = PICKED_UP_AT.computeIfAbsent(
+            carrier.getUUID(),
+            id -> carrier.position()
+        );
+
+        if (carrier.position().distanceTo(from) >= SAFE_DISTANCE) CombatAdvancements.CARRY_TO_SAFETY.grant(carrier);
+    }
+
     private static void releaseThrow(ServerPlayer carrier) {
         Player victim = carriedDowned(carrier);
         Integer charge = CHARGE.remove(carrier.getUUID());

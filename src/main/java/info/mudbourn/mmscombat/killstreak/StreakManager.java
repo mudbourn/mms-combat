@@ -1,5 +1,6 @@
 package info.mudbourn.mmscombat.killstreak;
 
+import info.mudbourn.mmscombat.CombatAdvancements;
 import info.mudbourn.mmscombat.combatlog.CombatManager;
 import info.mudbourn.mmscombat.config.CombatConfig;
 import info.mudbourn.mmscombat.config.CombatConfig.StreakTier;
@@ -25,19 +26,18 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.item.ItemStack;
 
-// Per-life kill tracking: a player-kills-player death advances the killer's streak, hitting a configured tier spawns a killstreak crate, and death or logout resets the count.
 public final class StreakManager {
 
     private static final StreakManager INSTANCE = new StreakManager();
     private static final int QUARTERS_PER_KILL = 4;
     private static final int QUARTERS_PER_GUN_KILL = 1;
+    private static final int ENDED_STREAK = 5;
 
-    // Streaks in quarter kills, so a crate-gun kill can add a quarter of a kill.
     private final Map<UUID, Integer> streaks = new HashMap<>();
     private final Map<UUID, Long> lastKillTick = new HashMap<>();
-    // Tier kill counts each player has been paid a crate for this life, cleared on respawn.
     private final Map<UUID, Set<Integer>> paidTiers = new HashMap<>();
     private final Set<UUID> flaggedAtDeath = new HashSet<>();
 
@@ -52,7 +52,6 @@ public final class StreakManager {
         return streaks.getOrDefault(player.getUUID(), 0) / QUARTERS_PER_KILL;
     }
 
-    // Seconds until this player's streak next decays, or 0 when they hold no streak or decay is disabled.
     public int decaySecondsLeft(ServerPlayer player) {
         int decayTicks = CombatConfig.get().streakDecayTicks;
         if (decayTicks <= 0 || !streaks.containsKey(player.getUUID())) {
@@ -63,7 +62,6 @@ public final class StreakManager {
         return (int) Math.ceil(Math.max(0, remaining) / 20.0);
     }
 
-    // Sets a player's streak directly and fires the tier reward if the new count lands on one, so a tier can be tested without grinding kills.
     public void setStreak(ServerPlayer player, int count) {
         if (count <= 0) {
             streaks.remove(player.getUUID());
@@ -73,23 +71,42 @@ public final class StreakManager {
         }
         streaks.put(player.getUUID(), count * QUARTERS_PER_KILL);
         lastKillTick.put(player.getUUID(), player.level().getGameTime());
+
+        creditStreak(
+            player,
+            count
+        );
+
         StreakTier tier = tierFor(count);
         if (tier != null) {
-            awardTier(player, count, tier);
+            awardTier(
+                player,
+                count,
+                tier
+            );
         }
+    }
+
+    private static void creditStreak(
+        ServerPlayer player,
+        int streak
+    ) {
+        if (streak >= 3) CombatAdvancements.STREAK_3.grant(player);
+
+        if (streak >= 5) CombatAdvancements.STREAK_5.grant(player);
+
+        if (streak >= 10) CombatAdvancements.STREAK_10.grant(player);
     }
 
     public StreakTier tierByKills(int kills) {
         return tierFor(kills);
     }
 
-    // Spawns a crate for an arbitrary tier, for testing the reward flow on demand.
     public void spawnReward(ServerPlayer player, StreakTier tier) {
         awardTier(player, tier.kills, tier);
     }
 
     public static void register() {
-        // Snapshots whether the dying player was combat logged before the death clears their flag, so streaks only count kills on flagged victims.
         ServerLivingEntityEvents.ALLOW_DEATH.register((entity, source, amount) -> {
             if (entity instanceof ServerPlayer victim) {
                 if (CombatManager.get().isFlagged(victim)) {
@@ -119,8 +136,16 @@ public final class StreakManager {
         ServerTickEvents.END_SERVER_TICK.register(INSTANCE::tick);
     }
 
-    private void onPlayerDeath(ServerPlayer victim, net.minecraft.world.entity.Entity killer) {
+    private void onPlayerDeath(
+        ServerPlayer victim,
+        Entity killer
+    ) {
         boolean victimWasFlagged = flaggedAtDeath.remove(victim.getUUID());
+
+        if (killer instanceof ServerPlayer ender && ender != victim && getStreak(victim) >= ENDED_STREAK) {
+            CombatAdvancements.STREAK_ENDED.grant(ender);
+        }
+
         streaks.remove(victim.getUUID());
         lastKillTick.remove(victim.getUUID());
         if (victimWasFlagged && killer instanceof ServerPlayer aggressor && aggressor != victim) {
@@ -129,6 +154,12 @@ public final class StreakManager {
             streaks.merge(aggressor.getUUID(), value, Integer::sum);
             lastKillTick.put(aggressor.getUUID(), aggressor.level().getGameTime());
             int streak = getStreak(aggressor);
+
+            creditStreak(
+                aggressor,
+                streak
+            );
+
             StreakTier tier = streak == before ? null : tierFor(streak);
             if (tier != null && paidTiers.computeIfAbsent(aggressor.getUUID(), id -> new HashSet<>()).add(tier.kills)) {
                 awardTier(aggressor, streak, tier);
@@ -136,7 +167,6 @@ public final class StreakManager {
         }
     }
 
-    // Erodes idle streaks: a player who has not killed a flagged victim within the decay window loses the configured amount each interval, so a streak takes sustained effort to keep.
     private void tick(MinecraftServer server) {
         int decayTicks = CombatConfig.get().streakDecayTicks;
         if (decayTicks <= 0 || streaks.isEmpty()) {
@@ -183,7 +213,6 @@ public final class StreakManager {
         level.addFreshEntity(crate);
     }
 
-    // Broadcasts the streak to everyone in chat and rolls a dragon growl out to every player, wherever they are.
     private void announceStreak(ServerPlayer player, int streak) {
         MinecraftServer server = player.level().getServer();
         if (server == null) {

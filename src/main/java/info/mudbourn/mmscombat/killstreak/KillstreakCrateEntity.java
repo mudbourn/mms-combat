@@ -1,5 +1,6 @@
 package info.mudbourn.mmscombat.killstreak;
 
+import info.mudbourn.mmscombat.CombatAdvancements;
 import java.util.UUID;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.syncher.EntityDataAccessor;
@@ -36,10 +37,8 @@ import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.world.level.storage.ValueOutput;
 import net.minecraft.world.phys.Vec3;
 
-// The floating killstreak crate: a four-slot container that eases to hover above and ahead of its owner and swings behind them as they move, opened by the owner to collect the reward. It is transient (never saved), so it simply despawns on restart or when emptied.
 public class KillstreakCrateEntity extends Entity implements MenuProvider {
 
-    // A full vanilla single-row chest (9) so the crate opens the stock GENERIC_9x1 UI; the reward sits in the first slot.
     private static final int SLOTS = 9;
     private static final double CATCH_UP = 0.25;
     private static final double HOVER_HEIGHT = 2.0;
@@ -47,26 +46,18 @@ public class KillstreakCrateEntity extends Entity implements MenuProvider {
     private static final double MOVING_BACK = -1.7;
     private static final double WALK_SPEED = 0.12;
     private static final int ORPHAN_TICKS = 1200;
-    // The window the owner has to collect before the crate detonates.
     private static final int LIFETIME_TICKS = 600;
-    // A blast that spares the owner and the terrain but punishes anyone else who crowds the drop.
     private static final double EXPLOSION_RADIUS = 4.0;
     private static final float EXPLOSION_DAMAGE = 20.0F;
-    // A protective blast centered on the owner the moment the crate settles, clearing enemies crowding them at the drop.
     private static final double PROTECT_RADIUS = 3.0;
     private static final float PROTECT_DAMAGE = 20.0F;
-    // Ticks the crate eases in before it is considered settled near the owner and fires the protective blast.
     private static final int SETTLE_TICKS = 10;
-    // The invulnerability and heal window the owner gets the instant they collect.
     private static final int COLLECT_BUFF_TICKS = 100;
-    // Length of the fade-and-tween the crate plays on arrival and again before it is removed.
     public static final int ANIM_TICKS = 12;
-    // The interact box, pinned to where the renderer floats the model above the entity origin so a click lands on the crate the player sees.
     private static final double BOX_HALF_WIDTH = 1.0;
     private static final double BOX_BOTTOM = 0.35;
     private static final double BOX_TOP = 1.2;
 
-    // Synced so the client can play the leaving animation before the server actually discards the crate.
     private static final EntityDataAccessor<Boolean> DESPAWNING =
         SynchedEntityData.defineId(KillstreakCrateEntity.class, EntityDataSerializers.BOOLEAN);
 
@@ -93,7 +84,6 @@ public class KillstreakCrateEntity extends Entity implements MenuProvider {
         this.contents.setItem(0, reward);
     }
 
-    // Lays the reward stacks across the front slots, so a gun and its ammo land side by side.
     public void giveRewards(java.util.List<ItemStack> rewards) {
         int slot = 0;
         for (ItemStack reward : rewards) {
@@ -141,7 +131,6 @@ public class KillstreakCrateEntity extends Entity implements MenuProvider {
         }
         this.orphanAge = 0;
         followOwner(target);
-        // Once settled next to its owner, the crate lets off a protective blast that clears anyone crowding them.
         if (!this.protectedOwner && this.tickCount >= SETTLE_TICKS) {
             this.protectedOwner = true;
             if (this.level() instanceof ServerLevel level) {
@@ -150,7 +139,6 @@ public class KillstreakCrateEntity extends Entity implements MenuProvider {
         }
     }
 
-    // Grants the owner a brief invulnerability and heal the instant they clear the crate.
     private void grantCollectBuffs() {
         if (this.owner == null) {
             return;
@@ -162,7 +150,6 @@ public class KillstreakCrateEntity extends Entity implements MenuProvider {
         }
     }
 
-    // Shows the remaining seconds above the crate, refreshed only when the whole-second value changes.
     private void updateCountdown() {
         int secondsLeft = (int) Math.ceil((LIFETIME_TICKS - this.tickCount) / 20.0);
         if (secondsLeft != this.lastShownSeconds) {
@@ -172,19 +159,16 @@ public class KillstreakCrateEntity extends Entity implements MenuProvider {
         }
     }
 
-    // Detonates an uncollected crate: sound and particles, damage that falls off with distance to every nearby entity except the owner, and no block damage at all.
     private void explode() {
         if (this.level() instanceof ServerLevel level) {
             blast(level, this.position(), EXPLOSION_RADIUS, EXPLOSION_DAMAGE);
         }
     }
 
-    // Sound, particles, and owner-sparing damage that falls off with horizontal distance from the center, so a player standing under it is still caught.
     private void blast(ServerLevel level, Vec3 center, double radius, float maxDamage) {
         level.playSound(null, center.x, center.y, center.z,
             SoundEvents.GENERIC_EXPLODE, SoundSource.BLOCKS, 4.0F, 1.0F);
         level.sendParticles(ParticleTypes.EXPLOSION_EMITTER, center.x, center.y, center.z, 1, 0.0, 0.0, 0.0, 0.0);
-        // An unattributed blast so it reads as the crate detonating, not the owner attacking, and so it is never suppressed as unprovoked PvP.
         DamageSource source = level.damageSources().explosion(this, null);
         AABB area = new AABB(
             center.x - radius, center.y - radius, center.z - radius,
@@ -206,7 +190,6 @@ public class KillstreakCrateEntity extends Entity implements MenuProvider {
         }
     }
 
-    // Flags the crate as leaving so the client fades and tweens it out, then discards it once the animation has played.
     private void beginDespawn() {
         this.despawnTick = this.tickCount;
         this.entityData.set(DESPAWNING, true);
@@ -241,6 +224,9 @@ public class KillstreakCrateEntity extends Entity implements MenuProvider {
             return InteractionResult.FAIL;
         }
         player.openMenu(this);
+
+        if (player instanceof ServerPlayer opener) CombatAdvancements.STREAK_CRATE.grant(opener);
+
         return InteractionResult.SUCCESS;
     }
 
@@ -264,7 +250,6 @@ public class KillstreakCrateEntity extends Entity implements MenuProvider {
         return this.contents;
     }
 
-    // Whether a container is a killstreak crate's reward inventory.
     public static boolean isCrateContainer(Container container) {
         return container instanceof CrateContents;
     }
@@ -276,7 +261,6 @@ public class KillstreakCrateEntity extends Entity implements MenuProvider {
         }
     }
 
-    // Steps the tracker's position updates over several client frames so the crate glides instead of snapping.
     @Override
     protected InterpolationHandler createInterpolationHandler() {
         return LinearInterpolationHandler.create(this);
@@ -287,7 +271,6 @@ public class KillstreakCrateEntity extends Entity implements MenuProvider {
         return !this.isRemoved();
     }
 
-    // Lifts the bounding box off the entity origin to wrap the floating model, so the interact target matches the rendered crate.
     @Override
     protected AABB makeBoundingBox(Vec3 pos) {
         return new AABB(
@@ -304,12 +287,10 @@ public class KillstreakCrateEntity extends Entity implements MenuProvider {
         return false;
     }
 
-    // Eased 0..1 arrival progress the client uses to fade and tween the crate into place.
     public float appearProgress(float partialTick) {
         return Mth.clamp((this.tickCount + partialTick) / ANIM_TICKS, 0.0F, 1.0F);
     }
 
-    // Eased 0..1 leaving progress once the server has flagged the crate for removal.
     public float despawnProgress(float partialTick) {
         if (!this.entityData.get(DESPAWNING)) {
             return 0.0F;
