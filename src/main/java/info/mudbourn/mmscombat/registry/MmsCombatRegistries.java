@@ -11,12 +11,12 @@ import net.minecraft.sounds.SoundEvent;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.MobCategory;
 
-// The mod's registered content: the killstreak crate entity and the combat-state cues.
 public final class MmsCombatRegistries {
 
     public static final EntityType<KillstreakCrateEntity> KILLSTREAK_CRATE = buildCrateType();
     public static final SoundEvent COMBAT_START = SoundEvent.createVariableRangeEvent(id("combat_start"));
     public static final SoundEvent COMBAT_END = SoundEvent.createVariableRangeEvent(id("combat_end"));
+    public static final SoundEvent KILLSTREAK = SoundEvent.createVariableRangeEvent(id("killstreak"));
 
     private MmsCombatRegistries() {
     }
@@ -25,6 +25,7 @@ public final class MmsCombatRegistries {
         Registry.register(BuiltInRegistries.ENTITY_TYPE, id("killstreak_crate"), KILLSTREAK_CRATE);
         Registry.register(BuiltInRegistries.SOUND_EVENT, id("combat_start"), COMBAT_START);
         Registry.register(BuiltInRegistries.SOUND_EVENT, id("combat_end"), COMBAT_END);
+        Registry.register(BuiltInRegistries.SOUND_EVENT, id("killstreak"), KILLSTREAK);
     }
 
     private static EntityType<KillstreakCrateEntity> buildCrateType() {

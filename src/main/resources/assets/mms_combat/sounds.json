@@ -10,5 +10,14 @@
     "sounds": [
       "mms_combat:outcombat"
     ]
+  },
+  "killstreak": {
+    "subtitle": "subtitles.mms_combat.killstreak",
+    "sounds": [
+      {
+        "name": "minecraft:entity.ender_dragon.growl",
+        "type": "event"
+      }
+    ]
   }
 }

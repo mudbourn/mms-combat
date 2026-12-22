@@ -2,6 +2,7 @@
   "text.mms_combat.in_combat": "In Combat",
   "subtitles.mms_combat.combat_start": "Combat started",
   "subtitles.mms_combat.combat_end": "Combat ended",
+  "subtitles.mms_combat.killstreak": "Killstreak roars",
   "death.attack.mms_combat.succumb": "%1$s succumbed to their injuries",
   "death.attack.mms_combat.succumb.player": "%1$s succumbed to their injuries while fighting %2$s",
   "death.attack.mms_combat.succumb_fighting": "%1$s succumbed to their injuries while fighting %2$s",

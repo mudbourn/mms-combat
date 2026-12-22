@@ -24,7 +24,6 @@ import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvent;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.item.ItemStack;
@@ -219,7 +218,7 @@ public final class StreakManager {
             return;
         }
         Component message = Component.literal(player.getName().getString() + " is on a " + streak + " kill streak!");
-        Holder<SoundEvent> growl = BuiltInRegistries.SOUND_EVENT.wrapAsHolder(SoundEvents.ENDER_DRAGON_GROWL);
+        Holder<SoundEvent> growl = BuiltInRegistries.SOUND_EVENT.wrapAsHolder(MmsCombatRegistries.KILLSTREAK);
         for (ServerPlayer viewer : server.getPlayerList().getPlayers()) {
             viewer.sendSystemMessage(message);
             viewer.connection.send(new ClientboundSoundPacket(
