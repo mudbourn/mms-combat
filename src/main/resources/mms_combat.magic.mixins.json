@@ -1,0 +1,12 @@
+{
+  "required": true,
+  "package": "info.mudbourn.mmscombat.magic.mixin",
+  "compatibilityLevel": "JAVA_21",
+  "mixins": [
+    "DuelistsFocusMixin",
+    "FrostShiverMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}

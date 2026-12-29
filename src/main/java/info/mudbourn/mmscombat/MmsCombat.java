@@ -10,6 +10,7 @@ import info.mudbourn.mmscombat.killstreak.Perishable;
 import info.mudbourn.mmscombat.killstreak.RewardPool;
 import info.mudbourn.mmscombat.killstreak.StreakManager;
 import info.mudbourn.mmscombat.command.MmsCombatCommands;
+import info.mudbourn.mmscombat.magic.MagicEffects;
 import info.mudbourn.mmscombat.net.CombatStatePayload;
 import info.mudbourn.mmscombat.net.LoadoutChoicePayload;
 import info.mudbourn.mmscombat.net.LoadoutPromptPayload;
@@ -34,6 +35,7 @@ public class MmsCombat implements ModInitializer {
         CombatConfig.load();
         MmsCombatRegistries.register();
         TrainingDummy.register();
+        MagicEffects.register();
         if (FabricLoader.getInstance().isModLoaded("combat_roll")) {
             RollTuning.register();
         }

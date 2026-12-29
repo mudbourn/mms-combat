@@ -1,0 +1,12 @@
+{
+  "soaked_extinguish": {
+    "category": "neutral",
+    "subtitle": "subtitles.mrpg_lib.soaked_extinguish",
+    "sounds": [
+      {
+        "name": "minecraft:block.fire.extinguish",
+        "type": "event"
+      }
+    ]
+  }
+}

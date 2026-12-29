@@ -1,0 +1,14 @@
+{
+  "sources": [
+    {
+      "type": "minecraft:single",
+      "resource": "minecraft:item/golden_sword",
+      "sprite": "mrpg_lib:spell_effect/duelists_focus_owner"
+    },
+    {
+      "type": "minecraft:single",
+      "resource": "minecraft:item/iron_sword",
+      "sprite": "mrpg_lib:spell_effect/duelists_focus_target"
+    }
+  ]
+}

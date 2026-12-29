@@ -1,5 +1,6 @@
 package info.mudbourn.mmscombat.client;
 
+import info.mudbourn.mmscombat.client.magic.MagicEffectsClient;
 import info.mudbourn.mmscombat.client.hud.CombatHudRenderer;
 import info.mudbourn.mmscombat.client.hud.CombatHudState;
 import info.mudbourn.mmscombat.client.render.KillstreakCrateRenderer;
@@ -37,6 +38,10 @@ public class MmsCombatClient implements ClientModInitializer {
             new CombatHudRenderer());
         if (FabricLoader.getInstance().isModLoaded("carryon") && FabricLoader.getInstance().isModLoaded("absolutrevive")) {
             DownedCarryThrowHud.register();
+        }
+
+        if (FabricLoader.getInstance().isModLoaded("spell_engine")) {
+            MagicEffectsClient.register();
         }
 
         EntityRendererRegistry.register(MmsCombatRegistries.KILLSTREAK_CRATE, KillstreakCrateRenderer::new);

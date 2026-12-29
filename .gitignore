@@ -12,6 +12,7 @@ libs/
 *.pem
 *.log
 *.txt
+!src/main/resources/licenses/*.txt
 *.md
 !README.md
 !docs/*.md
