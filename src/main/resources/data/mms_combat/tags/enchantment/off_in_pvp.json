@@ -1,0 +1,153 @@
+{
+  "values": [
+    "minecraft:fire_aspect",
+    "minecraft:flame",
+    "minecraft:thorns",
+    "minecraft:channeling",
+    "minecraft:wind_burst",
+    {
+      "id": "aerialhell:vulnerability_aspect",
+      "required": false
+    },
+    {
+      "id": "alexscaves:arrow_inducting",
+      "required": false
+    },
+    {
+      "id": "alexscaves:charting_call",
+      "required": false
+    },
+    {
+      "id": "alexscaves:dazing_sweep",
+      "required": false
+    },
+    {
+      "id": "alexscaves:enveloping_bubble",
+      "required": false
+    },
+    {
+      "id": "alexscaves:explosive_flavor",
+      "required": false
+    },
+    {
+      "id": "alexscaves:gamma_ray",
+      "required": false
+    },
+    {
+      "id": "alexscaves:herd_phalanx",
+      "required": false
+    },
+    {
+      "id": "alexscaves:plummeting_flight",
+      "required": false
+    },
+    {
+      "id": "alexscaves:relentless_darkness",
+      "required": false
+    },
+    {
+      "id": "alexscaves:seekcandy",
+      "required": false
+    },
+    {
+      "id": "alexscaves:soak_seeking",
+      "required": false
+    },
+    {
+      "id": "alexscaves:targeted_ricochet",
+      "required": false
+    },
+    {
+      "id": "alexscaves:x_ray",
+      "required": false
+    },
+    {
+      "id": "enderscape:stun_burst",
+      "required": false
+    },
+    {
+      "id": "frostiful:enervation",
+      "required": false
+    },
+    {
+      "id": "frostiful:frozen_touch_curse",
+      "required": false
+    },
+    {
+      "id": "frostiful:ice_breaker",
+      "required": false
+    },
+    {
+      "id": "mob-ai-tweaks:after_burner",
+      "required": false
+    },
+    {
+      "id": "mob-ai-tweaks:auto_loading_holster",
+      "required": false
+    },
+    {
+      "id": "mob-ai-tweaks:blasting_impression",
+      "required": false
+    },
+    {
+      "id": "mob-ai-tweaks:full_auto_retrofit",
+      "required": false
+    },
+    {
+      "id": "mob-ai-tweaks:kick_back",
+      "required": false
+    },
+    {
+      "id": "mob-ai-tweaks:whispering_edge",
+      "required": false
+    },
+    {
+      "id": "mob-ai-tweaks:withering_munitions",
+      "required": false
+    },
+    {
+      "id": "nekomasfixed:dismount",
+      "required": false
+    },
+    {
+      "id": "nova_structures:conductivity_curse",
+      "required": false
+    },
+    {
+      "id": "nova_structures:function_only",
+      "required": false
+    },
+    {
+      "id": "nova_structures:ghasted",
+      "required": false
+    },
+    {
+      "id": "nova_structures:gravity",
+      "required": false
+    },
+    {
+      "id": "nova_structures:wither_coated",
+      "required": false
+    },
+    {
+      "id": "weaponsexpanded:auto_load",
+      "required": false
+    },
+    {
+      "id": "weaponsexpanded:freeze",
+      "required": false
+    },
+    {
+      "id": "weaponsexpanded:frostbite",
+      "required": false
+    },
+    {
+      "id": "weaponsexpanded:polluting",
+      "required": false
+    },
+    {
+      "id": "weaponsexpanded:withering",
+      "required": false
+    }
+  ]
+}

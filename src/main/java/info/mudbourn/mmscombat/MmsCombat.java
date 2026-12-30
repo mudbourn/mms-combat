@@ -4,16 +4,14 @@ import info.mudbourn.mmscombat.roll.RollTuning;
 import info.mudbourn.mmscombat.compat.carryon.CarryOnLockout;
 import info.mudbourn.mmscombat.compat.carryon.DownedCarry;
 import info.mudbourn.mmscombat.combatlog.CombatManager;
-import info.mudbourn.mmscombat.combatlog.LoadoutChoices;
 import info.mudbourn.mmscombat.config.CombatConfig;
 import info.mudbourn.mmscombat.killstreak.Perishable;
 import info.mudbourn.mmscombat.killstreak.RewardPool;
 import info.mudbourn.mmscombat.killstreak.StreakManager;
 import info.mudbourn.mmscombat.command.MmsCombatCommands;
+import info.mudbourn.mmscombat.loadout.LoadoutMenu;
 import info.mudbourn.mmscombat.magic.MagicEffects;
 import info.mudbourn.mmscombat.net.CombatStatePayload;
-import info.mudbourn.mmscombat.net.LoadoutChoicePayload;
-import info.mudbourn.mmscombat.net.LoadoutPromptPayload;
 import info.mudbourn.mmscombat.dummy.TrainingDummy;
 import info.mudbourn.mmscombat.registry.MmsCombatRegistries;
 import info.mudbourn.mmscombat.zone.ZoneStore;
@@ -25,7 +23,6 @@ import net.fabricmc.fabric.api.networking.v1.PayloadTypeRegistry;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
-// Wires the subsystems: combat logging, combat zones, the HUD payload, and killstreak rewards.
 public class MmsCombat implements ModInitializer {
     public static final String MOD_ID = "mms_combat";
     public static final Logger LOG = LoggerFactory.getLogger(MOD_ID);
@@ -46,9 +43,7 @@ public class MmsCombat implements ModInitializer {
             }
         }
         PayloadTypeRegistry.clientboundPlay().register(CombatStatePayload.TYPE, CombatStatePayload.CODEC);
-        PayloadTypeRegistry.clientboundPlay().register(LoadoutPromptPayload.TYPE, LoadoutPromptPayload.CODEC);
-        PayloadTypeRegistry.serverboundPlay().register(LoadoutChoicePayload.TYPE, LoadoutChoicePayload.CODEC);
-        LoadoutChoices.register();
+        LoadoutMenu.register();
         CombatManager.register();
         StreakManager.register();
         Perishable.register();

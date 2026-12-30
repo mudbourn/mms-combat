@@ -1,0 +1,10 @@
+{
+  "values": [
+    "minecraft:knockback",
+    "minecraft:punch",
+    {
+      "id": "mob-ai-tweaks:perfect_parry",
+      "required": false
+    }
+  ]
+}

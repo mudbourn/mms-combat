@@ -64,7 +64,7 @@ public final class LogoutBodyManager {
         for (int slot = 0; slot < inventory.getContainerSize(); slot++) {
             ItemStack stack = inventory.getItem(slot);
             if (!stack.isEmpty()) {
-                snapshot.add(LoadoutChoices.fairCopy(player.getUUID(), stack));
+                snapshot.add(FairPlayEnchants.logoutCopy(stack));
             }
         }
 
@@ -83,7 +83,10 @@ public final class LogoutBodyManager {
         // Random Mob Sizes skips entities with this tag.
         body.addTag("global.ignore");
         for (EquipmentSlot slot : VISIBLE_SLOTS) {
-            body.setItemSlot(slot, LoadoutChoices.fairCopy(player.getUUID(), player.getItemBySlot(slot)));
+            body.setItemSlot(
+                slot,
+                FairPlayEnchants.logoutCopy(player.getItemBySlot(slot))
+            );
         }
         copyAttribute(player, body, Attributes.SCALE);
         copyAttribute(player, body, Attributes.MAX_HEALTH);

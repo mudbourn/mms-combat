@@ -51,6 +51,7 @@ dependencies {
     compileOnly files("libs/26.3/combat_roll-fabric-3.0.1+26.3.jar")
     // Carry On, whose pickups this mod refuses while a player is combat-flagged.
     compileOnly files("libs/26.3/carryon-fabric-26.3-2.12.2.jar")
+    compileOnly files("libs/26.3/trinkets-4.2.1+26.3.jar")
     // mms-tweaks, whose staff tiers may carry players who are not downed.
     compileOnly files("libs/26.3/mms-tweaks-0.1.6.jar")
     // AbsolutRevive, whose downed state drives the carried player pose.

@@ -19,7 +19,8 @@
     "mms_combat.dummy.mixins.json",
     "mms_combat.roll.mixins.json",
     "mms_combat.carryon.mixins.json",
-    "mms_combat.magic.mixins.json"
+    "mms_combat.magic.mixins.json",
+    "mms_combat.loadout.mixins.json"
   ],
   "accessWidener": "mms_combat.accesswidener",
   "depends": {

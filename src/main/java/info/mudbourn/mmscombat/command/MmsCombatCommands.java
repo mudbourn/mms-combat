@@ -6,23 +6,26 @@ import com.mojang.brigadier.context.CommandContext;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import info.mudbourn.mmscombat.MmsCombat;
 import info.mudbourn.mmscombat.combatlog.CombatManager;
-import info.mudbourn.mmscombat.combatlog.LoadoutChoices;
 import info.mudbourn.mmscombat.combatlog.FairPlayEnchants;
 import info.mudbourn.mmscombat.config.CombatConfig;
 import info.mudbourn.mmscombat.config.CombatConfig.StreakTier;
 import info.mudbourn.mmscombat.killstreak.StreakCommands;
 import info.mudbourn.mmscombat.killstreak.StreakManager;
+import info.mudbourn.mmscombat.loadout.LoadoutMenu;
 import info.mudbourn.mmscombat.zone.ZoneCommands;
 import info.mudbourn.mmscombat.zone.ZoneStore;
+import java.util.List;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
 import net.minecraft.commands.arguments.EntityArgument;
-import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.core.Holder;
+import net.minecraft.core.component.DataComponents;
+import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.world.item.Item;
-import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.enchantment.Enchantment;
+import net.minecraft.world.item.enchantment.ItemEnchantments;
 
 // The op-gated /mmscombat root: the zone subtree plus test hooks that drive combat, streaks, and rewards without a second player.
 public final class MmsCombatCommands {
@@ -67,23 +70,13 @@ public final class MmsCombatCommands {
             .executes(MmsCombatCommands::combatLogToggle)
             .then(Commands.literal("on").executes(ctx -> combatLog(ctx, true)))
             .then(Commands.literal("off").executes(ctx -> combatLog(ctx, false))));
-        // Open to every player: review and save their enchant level picks ahead of combat.
         dispatcher.register(Commands.literal("loadout")
-            .executes(MmsCombatCommands::loadout)
-            .then(Commands.literal("clear").executes(MmsCombatCommands::loadoutClear)));
+            .executes(MmsCombatCommands::loadout));
     }
 
     private static int loadout(CommandContext<CommandSourceStack> ctx) throws CommandSyntaxException {
-        if (LoadoutChoices.edit(self(ctx)) == 0) {
-            ctx.getSource().sendFailure(Component.literal("You carry nothing over the enchant level budget."));
-            return 0;
-        }
-        return 1;
-    }
+        LoadoutMenu.open(self(ctx));
 
-    private static int loadoutClear(CommandContext<CommandSourceStack> ctx) throws CommandSyntaxException {
-        LoadoutChoices.clear(self(ctx));
-        ctx.getSource().sendSuccess(() -> Component.literal("Cleared your saved enchant level picks."), false);
         return 1;
     }
 
@@ -169,29 +162,49 @@ public final class MmsCombatCommands {
     }
 
     private static int fairPlayHeld(CommandContext<CommandSourceStack> ctx) throws CommandSyntaxException {
-        ItemStack stack = self(ctx).getMainHandItem();
-        int budget = FairPlayEnchants.budget(stack);
-        String cap = budget == FairPlayEnchants.UNCAPPED ? "uncapped" : budget + " EL";
+        ItemEnchantments enchantments = self(ctx).getMainHandItem().getOrDefault(
+            DataComponents.ENCHANTMENTS,
+            ItemEnchantments.EMPTY
+        );
+
+        List<String> limits = enchantments.keySet()
+            .stream()
+            .filter(enchantment -> FairPlayEnchants.limit(enchantment) < enchantments.getLevel(enchantment))
+            .map(MmsCombatCommands::fairPlayLimit)
+            .toList();
+
         ctx.getSource().sendSuccess(
-            () -> Component.literal(BuiltInRegistries.ITEM.getKey(stack.getItem()) + ": " + cap),
-            false);
-        return 1;
+            () -> Component.literal(limits.isEmpty() ? "No PvP limits" : String.join(", ", limits)),
+            false
+        );
+
+        return limits.size();
     }
 
     private static int fairPlayDump(CommandContext<CommandSourceStack> ctx) {
-        int count = 0;
-        for (Item item : BuiltInRegistries.ITEM) {
-            int budget = FairPlayEnchants.budget(new ItemStack(item));
-            if (budget != FairPlayEnchants.UNCAPPED) {
-                MmsCombat.LOG.info("Fair play cap {}: {} EL", BuiltInRegistries.ITEM.getKey(item), budget);
-                count++;
-            }
-        }
-        int capped = count;
+        List<String> limits = ctx.getSource()
+            .registryAccess()
+            .lookupOrThrow(Registries.ENCHANTMENT)
+            .listElements()
+            .filter(enchantment -> FairPlayEnchants.limit(enchantment) != Integer.MAX_VALUE)
+            .map(MmsCombatCommands::fairPlayLimit)
+            .sorted()
+            .toList();
+
+        limits.forEach(limit -> MmsCombat.LOG.info("PvP limit {}", limit));
+
         ctx.getSource().sendSuccess(
-            () -> Component.literal("Logged fair play caps for " + capped + " items to the server log."),
-            false);
-        return capped;
+            () -> Component.literal("Logged " + limits.size() + " PvP enchant limits to the server log."),
+            false
+        );
+
+        return limits.size();
+    }
+
+    private static String fairPlayLimit(Holder<Enchantment> enchantment) {
+        int limit = FairPlayEnchants.limit(enchantment);
+
+        return enchantment.getRegisteredName() + (limit == 0 ? " off" : " max " + limit);
     }
 
     private static String zonesAt(ServerPlayer player) {

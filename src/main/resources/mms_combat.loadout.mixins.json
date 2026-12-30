@@ -1,0 +1,12 @@
+{
+  "required": true,
+  "package": "info.mudbourn.mmscombat.loadout.mixin",
+  "compatibilityLevel": "JAVA_25",
+  "mixins": [
+    "AbstractContainerMenuMixin",
+    "InventoryMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}

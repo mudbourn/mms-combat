@@ -5,10 +5,14 @@
   "mixins": [
     "AbstractArrowMixin",
     "EnchantmentHelperMixin",
+    "ItemStackEnchantsMixin",
+    "KillstreakArmorBypassMixin",
     "LivingEntityHurtMixin",
-    "PlayerAttackMixin",
     "LivingEntityStabMixin",
-    "KillstreakArmorBypassMixin"
+    "LivingEntityUseMixin",
+    "PiercingWeaponMixin",
+    "PlayerAttackMixin",
+    "ServerPlayerGameModeUseMixin"
   ],
   "injectors": {
     "defaultRequire": 1

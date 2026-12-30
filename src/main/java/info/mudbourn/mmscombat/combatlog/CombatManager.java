@@ -179,7 +179,6 @@ public final class CombatManager {
         quietExpiry.remove(player.getUUID());
         if (!wasFlagged) {
             playCombatSound(player, MmsCombatRegistries.COMBAT_START);
-            LoadoutChoices.prompt(player);
         }
         syncCombatTeam(player);
         sendState(player, true, combatSeconds(player));
@@ -189,7 +188,10 @@ public final class CombatManager {
         return deadlines.containsKey(player.getUUID()) || persistentCombat.contains(player.getUUID());
     }
 
-    // Whether a player is holding themselves in combat with the manual toggle.
+    public boolean isFighting(ServerPlayer player) {
+        return deadlines.containsKey(player.getUUID());
+    }
+
     public boolean isPersistentCombat(ServerPlayer player) {
         return persistentCombat.contains(player.getUUID());
     }
@@ -204,7 +206,6 @@ public final class CombatManager {
         }
         if (on && !wasFlagged) {
             playCombatSound(player, MmsCombatRegistries.COMBAT_START);
-            LoadoutChoices.prompt(player);
         }
         forgetSentState(player.getUUID());
         syncCombatTeam(player);
@@ -359,7 +360,6 @@ public final class CombatManager {
     private void holdInZone(ServerPlayer player) {
         if (!isFlagged(player)) {
             playCombatSound(player, MmsCombatRegistries.COMBAT_START);
-            LoadoutChoices.prompt(player);
         }
         deadlines.put(player.getUUID(), player.level().getGameTime() + CombatConfig.get().combatTicks);
     }
